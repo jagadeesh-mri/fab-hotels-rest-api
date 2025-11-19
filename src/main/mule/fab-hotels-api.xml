@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="c16c8df9-b3c4-468c-8284-1e6022e2511a" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="1f10f19c-7f14-4c72-88b4-a7b2e6266167" >
+		<db:my-sql-connection host="${db.host}" port="${db.port}" user="${db.username}" password="${db.password}" database="${db.database}" />
+	</db:config>
+	<configuration-properties doc:name="Configuration properties" doc:id="db14e819-bcf6-41cb-89be-81053c6bd35d" file="app-prod.properties" />
+	<flow name="getHotelsByCityFlow" doc:id="bfb0290f-da81-4e77-acaa-ace4e60ad757" >
+		<http:listener doc:name="Listener" doc:id="36a2422f-8cd8-487b-a3da-836bcd8a49bd" config-ref="HTTP_Listener_config" path="/hotels/{city}" allowedMethods="GET"/>
+		<db:select doc:name="Select" doc:id="f9b34290-f825-4ca9-bc79-212b5e55e4c7" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from fabhotels where city = :CITY]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	CITY: attributes.uriParams.city
+}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="b4fd4541-a0df-4242-a065-3c64cf2f0740" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ( payload01 , indexOfPayload01 ) -> {
+	ID: payload01.ID,
+	areacode: payload01.pincode as String,
+	price: payload01.basePricePerDay,
+	nameOfHotel: payload01.name,
+	address: payload01.address,
+	city: payload01.city,
+	numberOfRoomAvailable: payload01.roomsAvailable,
+	roomType: payload01.roomType,
+	typeOfBed: payload01.bedType,
+	AC: payload01.AirConditioner as Boolean
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getHotelsFlow" doc:id="3c2f11e8-dcfd-425f-b28f-858db3a111a7" >
+		<http:listener doc:name="Listener" doc:id="1e19c52c-d21d-455a-bb15-81c5cb80c555" config-ref="HTTP_Listener_config" path="/hotels" allowedMethods="GET"/>
+		<db:select doc:name="Select" doc:id="6a749be0-5763-4505-ae2e-12c416e5a3d3" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from fabhotels]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="a263d4d7-ebe6-4f3a-a0c7-c4bae068832d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ( payload01 , indexOfPayload01 ) -> {
+	ID: payload01.ID,
+	areacode: payload01.pincode as String,
+	price: payload01.basePricePerDay,
+	nameOfHotel: payload01.name,
+	address: payload01.address,
+	city: payload01.city,
+	numberOfRoomAvailable: payload01.roomsAvailable,
+	roomType: payload01.roomType,
+	typeOfBed: payload01.bedType,
+	AC: payload01.AirConditioner as Boolean
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>
